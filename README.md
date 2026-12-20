@@ -1,22 +1,29 @@
-# ReflexWarp Universal v1.4.0
+# ReflexWarp Universal v1.5.0
 
 Standalone DirectX 11 and DirectX 12 Frame Warp and Low-Latency mod — no ReShade required, no extra SDK downloads, and compatible with almost any GPU.
 
-Drop a single file next to your game executable to warp each finished frame to your newest mouse or controller movement right before it hits your monitor, and cut real button-click delay at the same time. Works with DLSS Frame Generation (2x–6x), OptiScaler, ReShade, HDR, and controllers out of the box.
-<img width="1920" height="1100" alt="ReflexWarp_v140_vs_v130_vs_Chasmlol" src="https://github.com/user-attachments/assets/f90b7423-e0de-4f38-bd9d-809dc58279f0" />
+Drop a single file next to your game executable to warp each finished frame to your newest mouse or controller movement right before it hits your monitor, and cut real button-click delay at the same time. Works with OptiScaler (XeMFG, FSR 3 Frame Generation, DLSS-G), native DLSS Frame Generation (2x–6x), ReShade, HDR, and controllers out of the box.<img width="1600" height="1020" alt="ReflexWarp_v150_Comparison_Graph" src="https://github.com/user-attachments/assets/1987ff5a-4ea0-48ca-9b53-cb540cfcb453" />
 
+
+## What's New in v1.5.0
+
+- **64% to 81% Lower Camera Turn Delay**: Reads your newest mouse or controller movement and warps the frame after waiting for the GPU instead of before — bringing camera turn delay down to **5.8–6.0 ms** across 30, 40, and 60 FPS (down from 15.9–31.4 ms in v1.4.0, and 60.8–126.9 ms native).
+- **29% to 37% Lighter Active Warp GPU Cost**: Lowered 1080p active warp compute time to **0.391–0.432 ms** (down from 0.606–0.624 ms in v1.4.0), and skips all GPU copy and compute work completely when Frame Warp is turned off.
+- **Automatic OptiScaler & Multi Frame Generation Support (XeMFG, FSR 3 FG, DLSS-G 2x–6x)**: Automatically attaches to the real post-Frame-Generation OS SwapChain beneath Streamline and OptiScaler wrappers (even on async presenter threads with separate DX12 CommandQueues), detects the exact live 2x–6x multiplier automatically, and warps 100% of real and generated output frames after Frame Generation so optical flow and motion vectors stay untouched.
+- **Fixed False 60 FPS Lock With Frame Generation**: Fixed a bug in older builds (v1.2.2–v1.4.0) where handing pacing over to Frame Generation could trigger an unintended sleep loop on non-waitable SwapChains, cutting base FPS down toward ~19 FPS (~56–60 FPS after 3x Frame Generation). With Frame Generation active, ReflexWarp now adds 0.0 ms of sleep.
+- **Built-In Force V-Sync Off Toggle**: Added `Force V-Sync off` directly in the `INSERT` menu (`ForceVSyncOff=1` under `[Latency]` in `.ini`). Forces `SyncInterval=0` (and safe windowed tearing when supported) on both wrapper and output SwapChains.
 
 ## Why ReflexWarp Universal
 
-Existing Reflex 2 Frame Warp add-ons require ReShade, only work on DirectX 12 NVIDIA RTX games with Streamline, require extracting `nvngx_latewarp.dll`, ignore controllers, conflict with DLSS Frame Generation, and do not reduce button-click latency.
+Existing Reflex 2 Frame Warp add-ons require ReShade, only work on DirectX 12 NVIDIA RTX games with Streamline, require extracting `nvngx_latewarp.dll`, ignore controllers, conflict with Frame Generation, and do not reduce button-click latency.
 
-ReflexWarp Universal v1.4.0 solves all of that in a single ~420 KB binary with zero third-party DLL dependencies:
+ReflexWarp Universal v1.5.0 solves all of that in a single ~430 KB binary with zero third-party DLL dependencies:
 
-- **One-File Install (`dxgi.dll` or `ReflexWarp.asi`)**: Use `dxgi.dll` for standalone drop-in installs, or use `ReflexWarp.asi` if you already run ReShade or OptiScaler on `dxgi.dll`.
-- **One Automatic Low-Latency Mode**: Enabled by default (`Low latency: On / Off` in the menu — no confusing sub-modes). Synchronizes frame submission directly with your GPU so extra buffered frames are eliminated automatically, cutting both button-click delay and camera turn delay.
+- **One-File Install (`dxgi.dll` or `ReflexWarp.asi`)**: Use `dxgi.dll` for standalone drop-in installs, or use `ReflexWarp.asi` when running alongside OptiScaler or ReShade on `dxgi.dll`.
+- **One Automatic Low-Latency Mode**: Enabled by default (`Low latency: On / Off` in the menu — no confusing sub-modes). Keeps frames from piling up in the render queue so both button-click delay and camera turn delay drop automatically.
+- **Full OptiScaler & Frame Generation Support (2x–6x)**: Works automatically with OptiScaler XeMFG (XMX / DP4a), OptiScaler FSR 3 / Nukem Frame Generation, native NVIDIA DLSS-G / Multi Frame Generation, and Smooth Motion — warping every real and generated output frame cleanly after Frame Generation.
 - **Works on Any DirectX 11 or DirectX 12 GPU**: Supports NVIDIA GTX (900/10-series and newer), NVIDIA RTX (20/30/40/50-series), AMD Radeon, and Intel Arc — no NVIDIA DLL required.
-- **Optional Official NVIDIA Reflex 2 Auto-Hook**: If you place NVIDIA's `nvngx_latewarp.dll` next to a DirectX 12 game on an RTX GPU, ReflexWarp automatically detects and hooks it while keeping ReflexWarp's low-latency pacing active. You can switch between Built-In and NVIDIA's engine live in the in-game menu.
-- **Full DLSS Frame Generation & Multi Frame Generation Support (2x–6x)**: Automatically detects Frame Generation cadence, spaces generated subframes cleanly so there is no sawtooth judder, and automatically switches to the Built-In engine when Frame Generation is active (even though NVIDIA's official Reflex 2 blocks Frame Generation).
+- **Optional Official NVIDIA Reflex 2 Auto-Hook**: If you place NVIDIA's `nvngx_latewarp.dll` next to a DirectX 12 game on an RTX GPU, ReflexWarp automatically detects and hooks it while keeping ReflexWarp's low-latency pacing active (and automatically switches to the Built-In engine when Frame Generation is on).
 - **Clean Edges at 30–60 FPS**: Keeps a 6-frame background history so turning back reveals the real world instead of blurry stretched borders, paired with sharp bicubic warping and edge fill for newly exposed areas.
 - **Protected Crosshairs, HUD, and Weapons**: Automatically separates your weapon viewmodel using the game's depth buffer and locks static HUD elements and crosshairs in place.
 - **1000 Hz Mouse and Controller Support**: Works with raw mouse input, Xbox/XInput controllers, and Sony DualSense / DualShock 4 controllers over USB or Bluetooth.
@@ -24,23 +31,26 @@ ReflexWarp Universal v1.4.0 solves all of that in a single ~420 KB binary with z
 
 ## Minimum Hardware Requirements
 
-- **Built-In Engine (Default)**: Any DirectX 11 or DirectX 12 GPU with Feature Level 11.0+ (practically NVIDIA GTX 900/10-series or newer, AMD RX 400/500 or newer, Intel Arc / modern integrated graphics) on 64-bit Windows 10 or Windows 11.
+- **Built-In Engine (Default)**: Any DirectX 11 or DirectX 12 GPU with Feature Level 11.0+ (NVIDIA GTX 900/10-series or newer, AMD RX 400/500 or newer, Intel Arc / modern integrated graphics) on 64-bit Windows 10 or Windows 11.
 - **Optional Official NVIDIA Reflex 2 DLL Mode**: NVIDIA GeForce RTX 20, 30, 40, or 50 series GPU, DirectX 12 game, and `nvngx_latewarp.dll`.
 
 ## Installation
 
-### Option A — Standalone Proxy (No ReShade)
-1. Download `ReflexWarp-Universal-v1.4.0.zip` from Releases.
+### Option A — Standalone Proxy (No ReShade / No OptiScaler)
+1. Download `ReflexWarp-Universal-v1.5.0.zip` from Releases.
 2. Copy `Proxy\dxgi.dll` (and optionally `ReflexWarp.ini`) into the folder containing the game's main `.exe` (for Unreal Engine games, place it next to `*-Win64-Shipping.exe`), or run `Install_ReflexWarp.bat`.
 3. Launch the game.
 
-### Option B — Native ASI Plugin (With ReShade or OptiScaler)
-1. Install an ASI loader (such as Ultimate ASI Loader) in your game folder if you do not already have one.
-2. Copy `ASI\ReflexWarp.asi` and `ReflexWarp.ini` into your game's ASI plugin folder (`scripts\` or `plugins\`).
-3. Launch the game — ReShade stays on `dxgi.dll` with zero conflicts.
+### Option B — Native ASI Plugin (Recommended With OptiScaler or ReShade)
+1. Place `ASI\ReflexWarp.asi` and `ReflexWarp.ini` into your game's ASI plugin folder (or alongside OptiScaler if OptiScaler's ASI loader is enabled).
+2. Change `MenuHotkey=HOME` (or `F11`) in `ReflexWarp.ini` if you want a separate menu key from OptiScaler's `INSERT`.
+3. Keep `FrameGenCompat=0` (Auto). ReflexWarp automatically detects OptiScaler Frame Generation and attaches to the post-FG output SwapChain.
+4. **Upgrading from an older version**: Once you change a setting in-game or run `F9` calibration, ReflexWarp creates `ReflexWarp_<GameExe>.ini` in the game folder and loads that file instead of `ReflexWarp.ini`. Delete old per-game `.ini` files (or edit them directly) when updating.
 
-### Using Alongside OptiScaler (Without an ASI Loader)
-If you prefer `dxgi.dll` instead of `.asi`, rename OptiScaler's DLL to `version.dll` (or another supported name) and change OptiScaler's menu hotkey away from `INSERT` so both menus open cleanly. You can also chain another `dxgi.dll` mod by renaming it to `dxgi_chain.dll` next to ReflexWarp's `dxgi.dll`.
+### Disabling V-Sync With OptiScaler + ReflexWarp
+1. Disable V-Sync in the game's graphics settings.
+2. Open ReflexWarp's menu (`INSERT`) and set **Force V-Sync off** to **On** (or set `ForceVSyncOff=1` under `[Latency]` in `ReflexWarp_<GameExe>.ini`).
+3. In OptiScaler's menu (`INSERT` -> `Latency` tab), check **Override Vsync**, select **V-Sync Off**, and set **Sync Int.** to **0** (or set `OverrideVsync=true` and `ForceVsync=false` in `OptiScaler.ini`).
 
 ### Optional: Native NVIDIA Reflex 2 Mode (RTX DX12 Games)
 Place `nvngx_latewarp.dll` next to `dxgi.dll` (or set `NvNgxLatewarpDir=` in `ReflexWarp.ini`). ReflexWarp automatically detects your NVIDIA driver runtime and enables native NVIDIA Latewarp on DirectX 12 games.
@@ -58,41 +68,39 @@ Place `nvngx_latewarp.dll` next to `dxgi.dll` (or set `NvNgxLatewarpDir=` in `Re
 
 ## Live RTX 3070 Benchmarks
 
-All measurements were captured live on Windows 11 with an NVIDIA GeForce RTX 3070 (Driver 621.01) under GPU-bound workloads.
+All measurements were captured live on Windows 11 with an NVIDIA GeForce RTX 3070 (Driver 621.01) using 3-round interleaved clean-process runs at 1920x1080.
 
-### chasmlol's Reflex2 vs Previous (v1.3.0) vs Current (v1.4.0)
+### Native vs Warp Only vs ReflexWarp v1.4.0 vs ReflexWarp v1.5.0 (1080p DX11, GPU-Bound)
 
-| Workload | Native Game | chasmlol's Reflex2 | ReflexWarp v1.3.0 | ReflexWarp v1.4.0 | v1.4.0 vs chasmlol |
+| Workload | Native Game | Warp only (no pacing) | ReflexWarp v1.4.0 | ReflexWarp v1.5.0 | v1.5.0 vs v1.4.0 |
 | --- | --- | --- | --- | --- | --- |
-| **30 FPS Click Delay** | 125.6 ms | 125.3 ms | 73.7 ms | **49.7 ms** | **-60.3%** (-24.0 ms vs v1.3) |
-| **30 FPS Camera Turn** | 125.6 ms | 105.7 ms | 54.3 ms | **30.0 ms** | **-71.6%** (-24.3 ms vs v1.3) |
-| **40 FPS Click Delay** | 94.3 ms | 95.0 ms | 58.1 ms | **38.2 ms** | **-59.8%** (-19.9 ms vs v1.3) |
-| **40 FPS Camera Turn** | 94.3 ms | 79.6 ms | 42.8 ms | **22.7 ms** | **-71.5%** (-20.1 ms vs v1.3) |
-| **60 FPS Click Delay** | 60.7 ms | 63.2 ms | 41.2 ms | **27.3 ms** | **-56.8%** (-13.9 ms vs v1.3) |
-| **60 FPS Camera Turn** | 60.7 ms | 51.9 ms | 30.0 ms | **16.1 ms** | **-69.0%** (-13.9 ms vs v1.3) |
-| **Active Warp GPU Cost** | — | ~0.48 ms (DX12) | 0.184 ms | **0.155 ms** | **-15.8% faster than v1.3** |
-| **Idle GPU Cost (Still)** | — | Always runs warp | 0.101 ms | **0.085 ms** | **0.077 ms with 2x FG** |
+| **30 FPS Camera Turn** | 126.9 ms | 109.8 ms | 31.4 ms | **6.0 ms** | **-80.9%** (-25.4 ms) |
+| **40 FPS Camera Turn** | 94.0 ms | 80.0 ms | 23.7 ms | **5.9 ms** | **-75.1%** (-17.8 ms) |
+| **60 FPS Camera Turn** | 60.8 ms | 50.8 ms | 15.9 ms | **5.8 ms** | **-63.5%** (-10.1 ms) |
+| **30 FPS Click Delay** | 126.9 ms | 129.3 ms | 51.0 ms | **51.8 ms** | ~flat (-59% vs Native) |
+| **40 FPS Click Delay** | 94.0 ms | 95.4 ms | 39.1 ms | **40.0 ms** | ~flat (-57% vs Native) |
+| **60 FPS Click Delay** | 60.8 ms | 62.1 ms | 27.2 ms | **28.5 ms** | +1.3 ms (-53% vs Native) |
+| **30 FPS Warp GPU Cost** | — | 0.316 ms | 0.624 ms | **0.391 ms** | **-37.3% lighter** |
+| **40 FPS Warp GPU Cost** | — | 0.302 ms | 0.623 ms | **0.404 ms** | **-35.2% lighter** |
+| **60 FPS Warp GPU Cost** | — | 0.303 ms | 0.606 ms | **0.432 ms** | **-28.7% lighter** |
+| **30 FPS Avg / 1% Low** | 35.9 / 32.8 | 35.0 / 18.8 | 33.0 / 24.3 | **33.1 / 27.4** | **+12.8% 1% low** |
+| **40 FPS Avg / 1% Low** | 48.5 / 43.2 | 47.7 / 42.1 | 44.2 / 39.0 | **43.9 / 38.1** | ~tied |
+| **60 FPS Avg / 1% Low** | 74.8 / 62.7 | 73.2 / 59.0 | 68.5 / 56.6 | **65.2 / 57.9** | +2.3% 1% low, -4.8% avg |
 
-### Head-to-Head vs Official NVIDIA Reflex 2 DLL (`nvngx_latewarp.dll` v310.2.0, 1080p DX12)
+### OptiScaler 3x Frame Generation (DX12 Async Presenter + Separate Queue, Live RTX 3070)
 
-| Metric (RTX 3070, 1080p DX12) | NVIDIA DLL alone (no pacer) | ReflexWarp v1.4.0 + NVIDIA DLL | ReflexWarp v1.4.0 Built-In |
+| Configuration | Output FPS (3x FG) | Frames Warped | Where Warp Runs |
 | --- | --- | --- | --- |
-| **30 FPS Click / Turn** | 134.1 ms / 114.0 ms | 52.8 ms / 32.5 ms | **52.4 ms / 32.1 ms** |
-| **40 FPS Click / Turn** | 102.0 ms / 86.1 ms | 40.2 ms / 24.3 ms | **40.1 ms / 24.2 ms** |
-| **60 FPS Click / Turn** | 63.4 ms / 51.8 ms | 27.1 ms / 15.5 ms | **27.2 ms / 15.4 ms** |
-| **Active Warp GPU (60 FPS)** | 0.613 ms | **0.475 ms** | 0.496 ms |
-| **Idle GPU (Mouse Still)** | 0.186 ms | 0.186 ms | **0.169 ms** |
-| **Full-Frame Quality (+8 deg)** | 26.0 dB | 26.0 dB | **26.7 dB** |
-| **Return-Edge Quality (Flick Back)** | 16.6 dB | 16.6 dB | **36.1 dB (+19.5 dB)** |
-| **Works With DLSS Frame Gen** | Blocked officially | Auto-switches to Built-In | **Yes (2x–6x)** |
-| **Supported GPUs & APIs** | DX12 RTX 20+ only | DX12 RTX 20+ (fallback on all) | **DX11 & DX12, GTX/RTX/AMD/Intel** |
+| **No ReflexWarp (Native 3x FG)** | 170.4 FPS | 0 / 120 (0%) | — |
+| **ReflexWarp v1.4.0** | 140.9 FPS (-17.3%) | 40 / 120 (33.3%) | Pre-FG wrapper only (misses generated frames) |
+| **ReflexWarp v1.5.0** | **162.9 FPS (+15.6% vs v1.4.0)** | **120 / 120 (100%)** | **Post-FG real OS SwapChain (auto-detected 3x)** |
 
 ## Building From Source
 
-Requires Visual Studio 2022 Build Tools (MSVC C++17 and Windows 10/11 SDK). No NuGet or external NVIDIA SDK packages are required:
+Requires Visual Studio 2022 Build Tools (MSVC C++17 and Windows 10/11 SDK). No NuGet or external SDK packages are required:
 
 ```bat
-build_v140.bat
+build_v150.bat
 ```
 
 This builds both `build\dxgi.dll` (standalone proxy) and `build\ReflexWarp.asi` (native ASI plugin).
