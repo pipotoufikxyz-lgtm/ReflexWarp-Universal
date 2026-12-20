@@ -4,6 +4,8 @@ Standalone DirectX 11 and DirectX 12 Frame Warp and Click-Latency Reduction Mod 
 
 Drop a single `dxgi.dll` next to any DirectX 11 or DirectX 12 game executable to reproject each finished frame to your newest 1000 Hz mouse or controller input right before scanout, cut real button-click latency with adaptive Queue-1 JIT pacing, and seamlessly upgrade to native NVIDIA Reflex 2 Latewarp whenever `nvngx_latewarp.dll` is present.
 
+<img width="1920" height="1240" alt="ReflexWarp_v121_vs_v12_vs_chasmlol_Comparison" src="https://github.com/user-attachments/assets/be199364-5469-4b44-b23c-63c24ee95dfb" />
+
 ## Why ReflexWarp Universal
 
 Existing Reflex 2 Frame Warp add-ons require ReShade, conflict with overlays like RTSS, only work on DX12 NVIDIA Streamline titles, require `nvngx_latewarp.dll`, ignore controllers, show edge glitches at 30–40 FPS, and leave button-click latency unchanged.
