@@ -1,8 +1,17 @@
-# ReflexWarp Universal v1.5.4
+# ReflexWarp Universal v1.5.7
 
 Standalone DirectX 11 and DirectX 12 Frame Warp and Low-Latency mod — no ReShade required, no extra SDK downloads, and compatible with NVIDIA, AMD Radeon (RDNA / GCN), and Intel Arc GPUs.
 
 Drop a single file next to your game executable to warp each finished frame to your newest mouse or controller movement right before it hits your monitor, and cut real button-click delay at the same time. Works with OptiScaler (XeMFG, FSR 3 Frame Generation, DLSS-G), native DLSS Frame Generation (2x–6x), ReShade, HDR, and controllers out of the box.
+
+## What's new and fixed in v1.5.7
+
+• Smarter HUD detection: Prevents stationary character textures, clothing and reflections from being mistaken for interface elements.
+• Character fragmentation: Eliminates the reproduced issue where parts of the character stayed behind while the rest moved.
+• Adaptive HUD stabilization: Automatically detects structured interface panels along all four screen edges and smoothly reduces distortion around them.
+• Frame generation protection: Revalidates HUD classifications on generated frames instead of blindly reusing outdated masks.
+• Crosshair protection: Recognizes high-contrast aiming marks immediately, including when they appear or disappear.
+• History reset: Prevents previous HUD and weapon protection settings from contaminating subsequent frames.
 
 ## What's New in v1.5.4 (M&K RawInput Sniffer, Controller Shake Cure & Pink HUD Fix)
 
