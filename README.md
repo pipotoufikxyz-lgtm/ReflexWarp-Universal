@@ -1,175 +1,180 @@
-# ReflexWarp Universal v1.5.7
+# ReflexWarp Universal v2.3.0
 
-Standalone DirectX 11 and DirectX 12 Frame Warp and Low-Latency mod — no ReShade required, no extra SDK downloads, and compatible with NVIDIA, AMD Radeon (RDNA / GCN), and Intel Arc GPUs.
+<img width="2400" height="3396" alt="ReflexWarp-All-Versions-Results-Dark" src="https://github.com/user-attachments/assets/d70809a2-b7f4-4f07-ad5b-eaba47a8f4a8" />
 
-Drop a single file next to your game executable to warp each finished frame to your newest mouse or controller movement right before it hits your monitor, and cut real button-click delay at the same time. Works with OptiScaler (XeMFG, FSR 3 Frame Generation, DLSS-G), native DLSS Frame Generation (2x–6x), ReShade, HDR, and controllers out of the box.
 
-## What's new and fixed in v1.5.7
+ReflexWarp turns every finished image to your newest mouse or controller position
+just before it is shown, so the camera feels more direct. It works in 64-bit DX11 and
+DX12 games, needs no ReShade, and keeps the HUD, crosshair and weapon in place while the
+scenery moves. It is an independent mod, not an NVIDIA product.
 
-• Smarter HUD detection: Prevents stationary character textures, clothing and reflections from being mistaken for interface elements.
-• Character fragmentation: Eliminates the reproduced issue where parts of the character stayed behind while the rest moved.
-• Adaptive HUD stabilization: Automatically detects structured interface panels along all four screen edges and smoothly reduces distortion around them.
-• Frame generation protection: Revalidates HUD classifications on generated frames instead of blindly reusing outdated masks.
-• Crosshair protection: Recognizes high-contrast aiming marks immediately, including when they appear or disappear.
-• History reset: Prevents previous HUD and weapon protection settings from contaminating subsequent frames.
+**New in v2.3.0:** Frame Generation now works properly, from 2x to 6x, including
+[MFG Unlocker](https://github.com/dashdogy/MFG-Unlocker) and OptiScaler.
 
-## What's New in v1.5.4 (M&K RawInput Sniffer, Controller Shake Cure & Pink HUD Fix)
+## Update or install
 
-Fixes all three issues caught by frame-by-frame video and log forensics on Crimson Desert and Phantom Blade Zero (PBZ), on top of every v1.5.3 Reflex 2 upgrade:
+**Updating:** close the game and replace one file, `ReflexWarp.asi` or `dxgi.dll`,
+whichever you already use. Keep your `ReflexWarp.ini`. If you once set
+`FrameGenCompat` to a number, set it back to `0`.
 
-1. **Fixed Missing / Frozen M&K Turn & Click Numbers + Dead M&K Warp (`USER32!GetRawInputData` & `GetRawInputBuffer` Passive Sniffer)**:
-   - Games that call `RegisterRawInputDevices()` for their own game window after DLL load (such as Crimson Desert, PBZ, and Unreal Engine titles) silently overwrite our sink window on Windows and steal 100% of `WM_INPUT` mouse messages.
-   - v1.5.4 installs safe passive x64 detours on `USER32!GetRawInputData` (atomic Win11 IAT-thunk swap) and `USER32!GetRawInputBuffer` (near-trampoline with `GS:` prefix relocation) with a `thread_local` own-read guard and 100 us handle-reuse-safe deduplication. ReflexWarp now captures 100% of 1000+ Hz mouse deltas, clicks, live `Turn`/`Click` latency numbers, and automatic Streamline `Mouse sensitivity` calibration without fighting the game for RawInput focus.
-2. **Fixed Controller Camera Shake, 3-Frame Recoil Sawtooth & 250-px Border Smears**:
-   - **Live Streamline Controller Auto-Calibration (Yaw + Pitch + Lag)**: Previously `StreamlineHook` skipped controller telemetry completely, leaving `StickSpeedYawDegSec` hardcoded at 210 deg/s (2.3x faster than real third-person camera speeds) and causing massive over-warp + violent snap-back recoil. v1.5.4 auto-calibrates BOTH `StickSpeedYawDegSec` and `StickSpeedPitchDegSec` directly from live 3D Streamline camera rotations in under 70 ms (plus controller `+1` Render-Thread lag detection).
-   - **Live Blocked / Damped Camera Guard**: Automatically detects when the game blocks or slows right-stick camera rotation (climbing, lock-on, hitstop, pitch ceiling/floor, cutscenes) and smoothly scales controller warp down to 0.00 deg until real camera rotation resumes, eliminating waterfall smears and shake.
-   - **3x/4x MFG `outerPoseRing_` Hitch Recovery**: When `outerEvents >= 2` arrives during a stutter on an async Frame Generation queue, both `curRealPose_` and `prevRealPose_` now pull cleanly from `outerPoseRing_` (zero backward snap).
-   - **Sony HID Vendor ID (`0x054C`) Guard & Lower Fallback Defaults**: Verifies `VID == 0x054C` before parsing DualSense/DS4 HID reports (preventing non-Sony HID devices from injecting stick spikes) and lowers uncalibrated non-Streamline fallback defaults from `210 / 140` to `135 / 95` deg/s.
-3. **Fixed Accidental Pink HUD & False Pink Overcast Sky Lock**:
-   - Moved the Debug Overlay hotkey from bare **`Ctrl+F10`** to **`Ctrl+F10`** (still toggleable in the `INSERT` menu) so accidental `Ctrl+F10` presses never tint the HUD neon magenta (Mode 2) or character cyan (Mode 1).
-   - Added a visible **`DbgMask`** / **`DbgEdge`** status indicator to the compact HUD bar whenever Debug Overlay is active.
-   - Added a GPU flat clipped-white sky guard (`min(r,g,b) >= 0.94` with `< 0.025` +/-2px neighbor contrast) in `HLSL_BUILD_MASKS_CS` so bright overcast clouds never falsely vote as static HUD (verified on live RTX 3070: **0.000%** false sky lock, **96.7%** HP bar lock, **100.0%** crisp white HUD text lock).
+**New install:** use ONE of these, never both in the same game:
 
-## What's New in v1.5.3 (Reflex 2 Architecture Upgrade)
-
-Implemented all 5 core techniques from NVIDIA's Reflex 2 Frame Warp architecture in pure Shader Model 5.0 compute shaders (DX11 + DX12, universal across NVIDIA, AMD, and Intel) plus expanded native unmodified `nvngx_latewarp.dll` support:
-
-1. **6-DOF 3D Depth-Tested Forward Scatter + Adaptive Quad Splatting (`HLSL_DEPTH_SCATTER_CS`)**:
-   - Uses a `(W+14)/15 x (H+14)/15` 16x16 `groupshared` overlapped tile pass with depth-continuity cliff guards, 31-bit IEEE-754 near-depth `InterlockedMax` with LSB `noWarpMask` packing, race-free winner-write `f16x2` sub-pixel vectors, and 1/5/9-tap crack-sealing resolve (`ResolveScatterPixel`).
-   - **Automatic 2.0 px Parallax Switch + Specialized Split PSOs**: Pure camera rotation stays on the ultra-fast `RW_ENABLE_SCATTER=0` compute shader (**0.225 ms** at 1080p — zero scatter cost, lazy shader compilation). When depth + 6-DOF translation parallax exceeds 2.0 px, the specialized 3D scatter pipeline engages automatically (**0.582 ms** at 144+ FPS / **0.693 ms** at 60 FPS on RTX 3070).
-   - **Live 6-DOF 3D Parallax Benchmark (1280x720 crate + pillar + brick wall, +0.22 m strafe + 3.5 deg yaw)**:
-     - PSNR: **13.16 dB (v1.5.2) -> 23.29 dB (v1.5.3)** (**+10.13 dB improvement**)
-     - Foreground pillar/crate bleed into the 48,544-px 3D disocclusion hole: **37,392 px (77.0%) -> 0 px (0.0%)**
-     - Foreground pillar & crate screen alignment vs 3D raytraced ground truth: **+58 / +88 px error -> 0 px error**
-     - Mean Absolute Error (MAE): **0.1094 -> 0.0216** (**5.1x lower**)
-2. **Depth-Gated Blue-Noise Concentric-Disk Antithetic Inpainting + 144+ FPS Adaptive Radius**:
-   - Uses zero-table Jimenez Interleaved Gradient Blue-Noise + 3D spatial-temporal Murmur3 hashing (`73856093`, `19349663`, `83492791`, `0x85ebca6b`, `0xc2b2ae35`) + Shirley–Chiu concentric unit-disk antithetic pairs (`+r / -r`) gated strictly to discovered farthest background depth (`BlueNoiseInpaintScatter` & `BlueNoiseInpaintPureRot`).
-   - Automatically compacts search radius and tap count when live FPS reaches `AdaptiveInpaintFps` (default **144 FPS**), cutting 6-DOF resolve cost from **0.507 ms -> 0.395 ms** (-22%).
-   - Preserves **0 dark halos** and **0 flat gray patches** on 320x302 sunlit sky holes.
-3. **Exact Differential Translucent / Additive Glow HUD Reconstruction**:
-   - When Streamline supplies HUD-less color (`t12`) and UI Color+Alpha (`t13`), computes `Out = Backbuffer + (1 - UIAlpha) * (WarpedHudless - UnwarpedHudless)` (or premultiplied alpha when requested), preserving translucent UI, glow effects, and drop shadows to **0.00235 max error** while keeping pixel-locked heuristic HUD protection on all non-Streamline games.
-4. **Sub-Pixel TAA Jitter Compensation & Strict 1e-6 Identity Fast-Path**:
-   - Captures Streamline per-frame `jitterOffset` and un-jitters before reprojection / 3D scatter before re-applying jitter, preventing micro-shimmer on fine edges.
-   - Matches Reflex 2's strict `1e-6` matrix identity check and keeps `ZeroDeltaFastPath` aware of 6-DOF translation steps.
-5. **Native Unmodified `nvngx_latewarp.dll` Support on DirectX 11 + Flat Fallback Depth**:
-   - Added `NvidiaLatewarpBridgeD3D11` using `_nvngx.dll`'s verified `NVSDK_NGX_D3D11_*` exports, enabling unmodified signed `nvngx_latewarp.dll` v310.7.0 natively in DX11 games on RTX GPUs (in addition to DX12).
-   - Added a lazy flat far-plane `R32_FLOAT` fallback depth texture on both DX11 and DX12 so unmodified `nvngx_latewarp.dll` runs cleanly even in games whose depth buffer cannot be captured.
-
-### Carried Forward From v1.5.2 & v1.5.1
-- **Zero Dark Halos & Zero Flat Gray Blocks**: Validity-weighted pyramid sampling (`SampleValidBilinear`) + 1-px `groupshared` HUD fringe dilation (`7,768 -> 0` dark halo px, `5,430 -> 0` gray px).
-- **6x Multi Frame Generation & OptiScaler Fixes**: Frozen HUD vote decay on generated frames, bounded flat-HUD flood fill, opposing-pair `X`/`+` crosshair lock (`100.0%`), 4-entry outer pose ring (zero sawtooth on 2x–6x FG), and UE5 dynamic `sl.interposer.dll` IAT + inline trampoline hooking (`0.00%` auto-sensitivity error).
-- **Input & Hotkey Reliability**: `Alt`/`Ctrl` guard on `F8`/`F9`/`Ctrl+F10` (ShadowPlay `Alt+F9` safe), Bluetooth DualSense (`0x31`) & DualShock 4 (`0x11`) HID parsing, controller/mouse calibration isolation, and `"Paused"` HUD badge.
-- **Speckle-Free Temporal HUD Detection & Accurate Burst FG FPS Counter**: 0.0% scenery speckle during steady turns, 0.00 ms sleep added under OptiScaler 3x FG.
-
-## Why ReflexWarp Universal
-
-Existing Reflex 2 Frame Warp add-ons require ReShade, only work on DirectX 12 NVIDIA RTX games with Streamline, require extracting `nvngx_latewarp.dll`, ignore controllers, conflict with Frame Generation, and do not reduce button-click latency.
-
-ReflexWarp Universal v1.5.4 solves all of that in a single ~490 KB binary with zero third-party DLL dependencies (imports only 5 stock Windows DLLs: `WINMM.dll`, `AVRT.dll`, `D3DCOMPILER_47.dll`, `USER32.dll`, `KERNEL32.dll`):
-
-- **One-File Install (`dxgi.dll` or `ReflexWarp.asi`)**: Use `dxgi.dll` for standalone drop-in installs, or use `ReflexWarp.asi` when running alongside OptiScaler or ReShade on `dxgi.dll`.
-- **One Automatic Low-Latency Mode**: Enabled by default (`Low latency: On / Off` in the menu). Keeps frames from piling up in the render queue so both button-click delay and camera turn delay drop automatically.
-- **Full OptiScaler & Frame Generation Support (2x–6x)**: Works automatically with OptiScaler XeMFG (XMX / DP4a), OptiScaler FSR 3 / Nukem Frame Generation, native NVIDIA DLSS-G / Multi Frame Generation, and Smooth Motion — warping every real and generated output frame cleanly after Frame Generation.
-- **Works on Any DirectX 11 or DirectX 12 GPU**: Supports NVIDIA GTX/RTX, AMD Radeon (RDNA 1/2/3/4, Polaris, Vega), and Intel Arc — pure SM 5.0 HLSL with zero NVIDIA-proprietary dependencies.
-- **Optional Official NVIDIA Reflex 2 Auto-Hook (DX11 + DX12)**: If you place NVIDIA's `nvngx_latewarp.dll` next to a DirectX 11 or DirectX 12 game on an RTX GPU, ReflexWarp automatically detects and hooks it while keeping ReflexWarp's low-latency pacing active (and automatically switches to the Built-In engine when Frame Generation is on).
-
-## Minimum Hardware Requirements
-
-- **Built-In Engine (Default)**: Any DirectX 11 or DirectX 12 GPU with Feature Level 11.0+ (NVIDIA GTX 900/10-series or newer, AMD RX 400/500 / RDNA 1/2/3/4, Intel Arc / modern integrated graphics) on 64-bit Windows 10 or Windows 11.
-- **Optional Official NVIDIA Reflex 2 DLL Mode**: NVIDIA GeForce RTX 20, 30, 40, or 50 series GPU, DirectX 11 or DirectX 12 game, and `nvngx_latewarp.dll`.
-
-## Installation
-
-### Option A — Standalone Proxy (No ReShade / No OptiScaler)
-1. Download `ReflexWarp-Universal-v1.5.4.zip` from Releases.
-2. Copy `Proxy\dxgi.dll` (and optionally `ReflexWarp.ini`) into the folder containing the game's main `.exe` (for Unreal Engine games, place it next to `*-Win64-Shipping.exe`), or run `Install_ReflexWarp.bat`.
-3. Launch the game.
-
-### Option B — Native ASI Plugin (Recommended With OptiScaler or ReShade)
-1. Place `ASI\ReflexWarp.asi` and `ReflexWarp.ini` into your game's ASI plugin folder (or alongside OptiScaler if OptiScaler's ASI loader is enabled).
-2. Change `MenuHotkey=HOME` (or `F11`) in `ReflexWarp.ini` if you want a separate menu key from OptiScaler's `INSERT`.
-3. Keep `FrameGenCompat=0` (Auto). ReflexWarp automatically detects OptiScaler Frame Generation and attaches to the post-FG output SwapChain.
-4. Keep OptiScaler's own experimental Reprojection feature disabled while using ReflexWarp so the two warps do not fight each other.
-5. **Upgrading from an older version**: Delete old per-game `ReflexWarp_<GameExe>.ini` files (or let `Install_ReflexWarp.bat` delete them for you) so the new v1.5.3 defaults apply cleanly.
-
-## New v1.5.3 INI Options (`[Artifacts]`)
-
-| Key | Default | Description |
+| Version | Copy | Where |
 | --- | --- | --- |
-| `DepthParallaxScatter` | `1` | `0` = Off, `1` = Auto (engages 3D Depth-Tested Forward Scatter only when 6-DOF translation parallax exceeds 2.0 px), `2` = Force |
-| `BlueNoiseInpaint` | `1` | `1` = Shirley–Chiu concentric-disk antithetic blue-noise hole inpainting enabled, `0` = Pyramid fill only |
-| `AdaptiveInpaintFps` | `144.0` | Live FPS threshold above which hole inpainting switches to compact radius & tap count (matching Reflex 2 144 Hz behavior) |
+| ASI, best with ReShade, OptiScaler or MFG Unlocker | `ASI\ReflexWarp.asi` and `ReflexWarp.ini` | Your ASI loader folder, or next to the game's `.exe`. An ASI loader is not included. |
+| Proxy, works on its own | `Proxy\dxgi.dll` and `ReflexWarp.ini` | Next to the game's `.exe`. Do not overwrite another mod's `dxgi.dll`. |
 
-## In-Game Controls
+Start the game and press `Insert`. The menu should show v2.3.0. To remove the mod,
+close the game and delete the files you copied.
 
-| Key | Action |
+## What is new in v2.3.0
+
+- **Judder with Frame Generation is fixed.** Older versions guessed which images were
+  generated, and guessed wrong when the driver sends several at once. v2.3.0 reads what
+  the driver announces, so each image gets the camera movement that belongs to it.
+- **Generated frames are recognised.** 2x to 6x is followed exactly with NVIDIA Frame
+  Generation, also when the multiplier changes while you play.
+- **The HUD no longer warps when the game shares its interface data.** Games with DLSS
+  Frame Generation usually hand over their interface separately. v2.3.0 uses that exact
+  layer for every image.
+- **Menus stay still.** The warp pauses when the mouse no longer turns the camera. The
+  MFG Unlocker menu and message are kept in place too.
+- **OptiScaler is fixed.** v2.2.0 turned images about 19 ms too far. The camera and the
+  interface now match the right image.
+- **Controllers with Frame Generation are fixed.** They had the same judder.
+- **It costs less with 4x Frame Generation.** On an RTX 3070, 0.46 ms per image instead
+  of 0.83 ms at 1080p, and 0.74 ms instead of 1.27 ms at 1440p.
+- **Without Frame Generation the picture is unchanged.** 2,400 images on 25 camera paths
+  measure exactly the same as v2.2.0.
+
+**One thing got worse:** the crosshair with NVIDIA Frame Generation. See Known limits.
+
+## Using it with Frame Generation
+
+1. Leave `FrameGenCompat=0`. Only force a number if the menu shows the wrong one.
+2. **MFG Unlocker:** give each mod its own file name, for example MFG Unlocker as
+   `version.dll` and ReflexWarp as `ReflexWarp.asi`.
+3. **OptiScaler:** it also opens with `Insert`. Set `MenuHotkey=HOME` in
+   `ReflexWarp.ini`.
+4. Use full screen or borderless full screen.
+5. **To check NVIDIA Frame Generation,** open `ReflexWarp.log` after playing. It should
+   contain "named by the driver".
+
+Use only one frame warp. If the game's own Frame Warp, Reflex2Warp or the option in
+[MFG Unlock 1.13.0](https://github.com/mavismmg/MFGAdaUnlock-RenoDx/releases/tag/1.13.0)
+is on, turn one of them off.
+
+## Controls
+
+| Key | What it does |
 | --- | --- |
-| `INSERT` | Open or close the built-in Settings Menu (customizable via `MenuHotkey=` in `.ini`) |
-| `Up` / `Down` | Select menu option |
-| `Left` / `Right` | Change setting (auto-saves per game to `ReflexWarp_<GameExe>.ini`) |
-| `F8` | Toggle Frame Warp On / Off |
-| `F9` | Start / finish 360-degree sensitivity calibration (automatic on Streamline games) |
-| `Ctrl+F10` | Cycle Debug View (`Off` / `History & Edges` / `Weapon & HUD Mask`) |
+| `Insert` | Opens the menu. Change it with `MenuHotkey` in the ini. |
+| `F8` | Warp on or off, for a direct comparison. |
+| `F9` | Sensitivity calibration: press, turn exactly 360 degrees, press again. |
+| `Ctrl + F10` | Test colours. |
+| `Ctrl + Shift + F10` | Back to normal colours. |
 
-## Live RTX 3070 Benchmarks (v1.5.3)
+| If you see | Try this in the menu |
+| --- | --- |
+| Blocky edges around objects | Output, Warp engine, Rotation only |
+| Green, orange or cyan tint | Output, Debug overlay, Off |
+| HUD parts that move | Image, HUD and crosshair, Adaptive |
+| Turns that overshoot or lag behind | Camera, match the field of view, then calibrate with `F9` |
 
-All measurements were captured live on Windows 11 with an NVIDIA GeForce RTX 3070 using 3-round interleaved clean-process runs and 80-frame locked-P0 hardware GPU timestamp queries.
+## Results from v1.1 to v2.3.0
 
-### 1. 6-DOF 3D Parallax & Visual Quality (1280x720 Crate + Pillar + Brick Wall, +0.22 m Strafe + 3.5 deg Yaw)
+![Measured results from v1.1 to v2.3.0](Guide/Measured-Results.png)
 
-| Metric | Previous (v1.5.2 Pure-Rot) | Current (v1.5.3 3D Scatter + Blue-Noise) | Improvement |
-| --- | --- | --- | --- |
-| **6-DOF 3D Parallax PSNR** | 13.16 dB | **23.29 dB** | **+10.13 dB** |
-| **Mean Absolute Error (MAE)** | 0.1094 | **0.0216** | **5.1x lower (-80.3%)** |
-| **Foreground Bleed in 48,544-px 3D Hole** | 37,392 px (77.0%) | **0 px (0.0%)** | **-100% bleed eliminated** |
-| **Foreground Pillar / Crate Alignment Error** | +58 px / +88 px | **0 px / 0 px** | **Exact match to 3D GT** |
-| **Diff Translucent / Glow HUD Max Error** | Heuristic lock | **0.00235** | **Exact Reflex 2 formula** |
-| **320x302 Sunlit Sky Hole Dark Halos / Gray** | 0 / 0 px | **0 / 0 px** | **Preserved** |
+Everything was measured on one RTX 3070, in test programs and replays of recorded
+footage. Lower is better. Versions are only joined when they ran the same test.
 
-### 2. Isolated 1920x1080 Warp Shader GPU Cost (RTX 3070, 80-Frame P0 Median)
+### Frame Generation, v2.2.0 against v2.3.0
 
-| Engine / Mode | 1080p GPU Time | Notes |
-| --- | --- | --- |
-| **v1.5.2 Pure-Rot WarpCS** | 0.205 ms | Baseline pure-rotation SM 5.0 shader |
-| **v1.5.3 Pure-Rot (Blue-Noise OFF)** | **0.209 ms** | +0.004 ms (zero overhead via split PSO) |
-| **v1.5.3 Pure-Rot (Blue-Noise ON)** | **0.225 ms** | +0.020 ms default fast path (DX11/DX12) |
-| **NVIDIA Official `nvngx_latewarp.dll` v310.7.0** | 0.252 ms | Official DX12 CUDA PTX (RTX-only) |
-| **v1.5.3 6-DOF 3D Scatter + BN (144+ FPS)** | **0.582 ms** | 0.186 ms scatter + 0.395 ms resolve (NVIDIA/AMD/Intel) |
-| **v1.5.3 6-DOF 3D Scatter + BN (60 FPS)** | **0.693 ms** | 0.186 ms scatter + 0.507 ms resolve (NVIDIA/AMD/Intel) |
+"Step error" is how uneven the movement is from image to image. "Frozen" images did not
+move and "doubled" images jumped.
 
-### 3. End-to-End 1920x1080 DX11 Latency & FPS (3-Round Interleaved Medians)
-
-| Workload | Metric | Native (No Mod) | Chasm's (Warp Only) | Previous (v1.5.2) | Current (v1.5.3) | v1.5.3 vs Native |
-| --- | --- | --- | --- | --- | --- | --- |
-| **30 FPS Heavy** | Turn / Click Delay | 144.4 / 144.4 ms | 130.3 / 149.8 ms | 6.1 / 55.3 ms | **6.1 / 55.3 ms** | **-95.8% Turn / -61.7% Click** |
-| **40 FPS Medium** | Turn / Click Delay | 107.8 / 107.8 ms | 95.1 / 110.5 ms | 5.9 / 42.4 ms | **6.2 / 43.7 ms** | **-94.2% Turn / -59.5% Click** |
-| **60 FPS Light** | Turn / Click Delay | 72.8 / 72.8 ms | 61.8 / 73.1 ms | 6.0 / 30.2 ms | **5.8 / 29.9 ms** | **-92.0% Turn / -58.9% Click** |
-| **30 FPS Heavy** | Avg / 1% Low FPS | 31.0 / 30.1 | 29.7 / 18.8 | 29.7 / 24.8 | **29.6 / 25.5** | -4.2% Avg (+0.7 FPS 1% Low vs v1.5.2) |
-| **40 FPS Medium** | Avg / 1% Low FPS | 41.5 / 38.4 | 40.2 / 35.2 | 39.9 / 35.4 | **38.4 / 32.8** | -4.8% Avg |
-| **60 FPS Light** | Avg / 1% Low FPS | 61.3 / 55.8 | 61.0 / 53.1 | 58.6 / 49.4 | **59.5 / 50.7** | -4.4% Avg (+1.3 FPS 1% Low vs v1.5.2) |
-
-### 4. DX12 OptiScaler 3x Frame Generation (3-Round Interleaved Medians, Live RTX 3070)
-
-| Configuration | Output FPS (Base FPS) | Frames Warped | Sleep Added | In-Game FPS Counter Error |
+| Test | Step error without ReflexWarp | v2.2.0: step error, frozen, doubled | v2.3.0: step error, frozen, doubled | Input delay without / with v2.3.0 |
 | --- | --- | --- | --- | --- |
-| **Native 3x FG (No Mod)** | 163.6 FPS (54.5) | 0 / 540 (0%) | 0.00 ms | — |
-| **Previous (ReflexWarp v1.5.2)** | 159.9 FPS (53.3) | 540 / 540 (100% post-FG) | 0.00 ms | 0.1% |
-| **Current (ReflexWarp v1.5.3)** | **158.6 FPS (52.9)** | **540 / 540 (100% post-FG)** | **0.00 ms** | **0.4%** |
+| Mouse 2x | 2.6% | 92%, 49%, 46% | 4.6%, 0%, 0% | 12.3 / 10.3 ms |
+| Mouse 3x | 3.0% | 122%, 53%, 33% | 2.7 to 3.6%, 0%, 0% | 15.6 / 13.4 ms |
+| Mouse 4x | 3.0% | 138%, 35%, 25% | 4.1%, 0%, 0% | 17.4 / 15.1 ms |
+| Mouse 6x | 5.4% | 130%, 14%, 17% | 4.7%, 0%, 0% | 18.9 / 16.8 ms |
+| Mouse 4x, uneven game frames | 8.2% | 146%, 47%, 25% | 8.8%, 0%, 0% | 19.3 / 17.0 ms |
+| Mouse 4x, busy GPU | 2.1% | 110%, 23%, 25% | 3.9%, 0%, 0% | 17.0 / 15.1 ms |
+| Controller 3x | 2.0% | 121%, 58%, 33% | 2.7 to 2.8%, 0%, 0% | 15.8 / 13.4 ms |
+| Controller 4x | 2.0% | 140%, 38%, 25% | 2.3%, 0%, 0% | 17.3 / 15.1 ms |
+| OptiScaler 2x | 2.4% | 9%, 0%, 0%, turned 19 ms too far | 4.9%, 0%, 0% | 15.2 / 1.1 ms |
 
-## Building From Source
+### Wrong interface pixels at 4x, v2.2.0 -> v2.3.0
 
-Requires Visual Studio 2022 Build Tools (MSVC C++17 and Windows 10/11 SDK). No NuGet or external SDK packages are required:
+| What the game gives Frame Generation | Compass | Health bar | Text | Crosshair |
+| --- | --- | --- | --- | --- |
+| Interface layer and picture without HUD | 17.2% -> 0.1% | 13.8% -> 0.0% | 3.0% -> 0.3% | 2.1% -> 6.8% |
+| Interface transparency and picture without HUD | 17.1% -> 0.0% | 13.9% -> 0.0% | 3.1% -> 0.2% | 2.6% -> 5.0% |
+| Only a picture without HUD | 17.2% -> 0.1% | 13.7% -> 0.0% | 3.0% -> 0.1% | 3.0% -> 5.9% |
+| Only a picture without HUD, colours changed later | 18.0% -> 8.8% | 14.3% -> 4.5% | 15.0% -> 2.3% | 20.0% -> 28.3% |
+| Nothing, two runs | 17.1% -> 7.5% | 0.0% and 14.1% -> 4.9% | 3.1% -> 0.8% | 6.2% -> 8.5% |
 
-```bat
-build_v153.bat
-```
+Wrong scenery pixels fell from 4.9% to 1.6% in a normal turn, and from 11.1% to 2.1% in
+a very fast one (180 degrees per second). `Guide` has pictures of both. The full
+tables, including disturbed runs and the reason, are in `benchmarks`. `QA.md` explains
+how it was tested.
 
-This builds both `build\dxgi.dll` (standalone proxy) and `build\ReflexWarp.asi` (native ASI plugin) depending solely on the 5 stock Windows DLLs.
+## Known limits
 
-## Anti-Cheat Notice
+- **The crosshair is less clean than in v2.2.0 with NVIDIA Frame Generation.** About 8 to
+  11% of its pixels are already wrong before the warp. v2.2.0 brought that down further
+  than v2.3.0 does (see the table). With OptiScaler the crosshair is clean.
+- **Games that give Frame Generation no usable interface data** (the last two rows of the
+  table). The HUD is then recognised by its looks. That is usually
+  better than before, but parts can still move and scenery next to it can bend. In one
+  of two runs the health bar was worse than in v2.2.0.
+- **The delay you save depends on the pacing.** About 2 ms when the graphics card spaces
+  the images, about 14 to 22 ms when the processor does.
+- **Uneven frame rates with processor pacing** still give 17 to 18% step error, with up
+  to 0.7% doubled and 0.5% frozen images.
+- **Fast turns uncover the edge of the picture.** That strip is filled in from older
+  images and can look soft.
+- **Sideways movement is not corrected** while Frame Generation is on, only turning.
+- **Frame Generation can pause for about six images** when another window covers the
+  game. This also happens without ReflexWarp.
+- **OptiScaler 0.9.5 with RivaTuner (RTSS)** produced no generated images on the test PC,
+  also without ReflexWarp. Close RTSS if you stay at 1x.
+- **Not tested:** RTX 40 and 50, AMD and Intel cards, and real games with this version.
+  Vulkan is not supported.
+- **Do not use it in games with anti-cheat.**
 
-ReflexWarp Universal hooks DirectX locally as a proxy DLL or ASI plugin. Use it in single-player and offline games only; do not place proxy DLLs or ASI plugins into multiplayer games protected by anti-cheat software.
+If something looks wrong, send `ReflexWarp.log`, the game name and your graphics card.
 
-## Credits & Inspiration
+## Version history
 
-Inspired by NVIDIA Reflex 2 Frame Warp and community projects [chasmlol/reflex2-framewarp-reshade](https://github.com/chasmlol/reflex2-framewarp-reshade) and [JeanueOW/reflex2warp](https://github.com/JeanueOW/reflex2warp).
+| Version | Main change |
+| --- | --- |
+| 2.3.0 | Frame Generation 2x to 6x, MFG Unlocker and OptiScaler: judder, recognition and HUD |
+| 2.2.0 | Sharper picture while moving, 21% less GPU time than 2.1.0 |
+| 2.1.0 | Blocks caused by an unrelated depth buffer (Avatar), scenery behind the HUD |
+| 2.0.0 | Scenery near the screen edges, easier menu |
+| 1.5.10 | Stretched edges in fast turns, maps and icons, aiming after looking up or down |
+| 1.5.9 | Button rows and icons, less scenery mistaken for HUD |
+| 1.5.8 | Short health and stamina bars |
+| 1.5.7 | Characters breaking up in fast turns, compass and status panels |
+| 1.5.6 | Cleaner sideways movement, less repeated HUD work |
+| 1.5.5 | Later input reading in DX12, camera cuts and zoom |
+| 1.5.4 | Mouse input in games that take it over, controller camera shake |
+| 1.5.3 | Depth-based correction for sideways movement |
+| 1.5.2 | Dark halos and grey patches around the HUD |
+| 1.5.1 | Speckles on third-person characters, correct FPS counter with Frame Generation |
+| 1.5.0 | Much lower camera delay, false 60 FPS lock with Frame Generation |
+| 1.4.0 | One automatic low latency mode |
+| 1.3.0 | Swapped HUD data in DX12, HDR menu, 5x and 6x detection |
+| 1.2.2 | ASI version for use next to ReShade and OptiScaler |
+| 1.2.1 | Reads camera data from NVIDIA Streamline |
+| 1.2 | First Frame Generation support |
+| 1.1 | Sharper warp, longer edge history, menu in the game |
+| 1.0 | First version for DX11 and DX12, mouse and controller |
+
+## Building from source
+
+Run `build_v230.bat` with the Visual Studio 2022 Build Tools installed. After editing
+`src\rw_shaders.h`, run `build\bake_shaders.bat` first. The Frame Generation test game
+is in `tests\mfg-lab`.
