@@ -1,19 +1,14 @@
-# ReflexWarp Universal v2.4.1
-
-
-<img width="2400" height="4372" alt="Measured-Results" src="https://github.com/user-attachments/assets/8b11eaec-40c3-4951-a926-3be22a71e8b9" />
+# ReflexWarp Universal v2.4.2
+<img width="1600" height="2118" alt="ReflexWarp-2 4 2-Results" src="https://github.com/user-attachments/assets/d6554c89-75c9-4dad-a1ec-494785b4038f" />
 
 ReflexWarp turns every finished image to your newest mouse or controller position just
 before it is shown, so the camera feels more direct. It works in 64-bit DX11 and DX12
 games, needs no ReShade, and keeps the HUD, crosshair and weapon in place while the
 scenery moves. It is an independent mod, not an NVIDIA product.
 
-**v2.4.1 replaces v2.4.0.** In v2.4.0, see-through HUD panels that appeared or came back
-could be torn for about half a second at 60 fps. If you have v2.4.0, please update.
-
-**New since v2.3.1:** it now also works properly in games that share no camera or interface
-data. The turn rate is measured from the picture, menus pause the warp, and the interface
-is learned from the picture.
+**New in v2.4.2:** the picture no longer jumps back in turns with FSR Frame Generation, the
+edge of the picture is calmer, and the camera feels right in games that smooth the mouse,
+such as Silent Hill 2.
 
 ## Update or install
 
@@ -27,111 +22,121 @@ whichever you already use. Keep your `ReflexWarp.ini`.
 | ASI, best with ReShade, OptiScaler or MFG Unlocker | `ASI\ReflexWarp.asi` and `ReflexWarp.ini` | Your ASI loader folder, or next to the game's `.exe`. An ASI loader is not included. |
 | Proxy, works on its own | `Proxy\dxgi.dll` and `ReflexWarp.ini` | Next to the game's `.exe`. Do not overwrite another mod's `dxgi.dll`. |
 
-Start the game and press `Insert`. The menu should show v2.4.1. To remove the mod, close
-the game and delete the files you copied.
+Start the game and press `Insert`. The menu should show v2.4.2. The first start after an
+update can stand still for one or two seconds, because the graphics driver has to prepare the
+new version. To remove the mod, close the game and delete the files you copied.
 
-## Fixed in v2.4.1
+## Fixed in v2.4.2
 
-- **See-through panels that come back.** v2.4.0 kept trusting what it had learned while a new
-  panel was still unknown to it. Now the older detection takes over again as soon as a larger
-  unknown area appears, or when the learned interface suddenly grows.
+- **Jumping with FSR Frame Generation.** AMD's generator shows its images on its own
+  schedule. v2.4.1 could not tell them apart and turned some of them to the wrong mouse
+  position, so the picture jumped back many times per second. v2.4.2 follows the image
+  count of the generator itself.
+- **The glitch at the edge in turns.** A turn uncovers a strip that the game has not drawn
+  yet. v2.4.1 hid it by squeezing a narrow part of the picture hard. Now the outer part gives
+  way gently over a wide area. The middle stays exact.
+- **Games that smooth the mouse.** In Silent Hill 2 the camera glides after your hand and
+  never turns faster than its own limit. v2.4.1 turned the picture further than the game
+  did, and the game pulled it back. v2.4.2 watches how the camera answers and follows the
+  same rule. What it learned is kept in the ini for the next start.
+- **Looking up and down.** Turns are now calculated about the upright axis, as the camera in
+  the game does it. Looking far up or down, the picture no longer turns too far.
+- **Very fast turns** no longer hit a hard limit. The warp takes your hand a little earlier
+  instead, just as much as needed, so that no part of the picture is stretched too far.
+- **Less GPU time where the HUD cannot be learned.** The search for it now rests instead of
+  running in every image. In Silent Hill 2 the warp took 1 to 2 ms per image instead of 3 to
+  6 ms.
 
-| Interface wrong while turning, average | v2.3.1 | v2.4.0 | v2.4.1 |
-| --- | --- | --- | --- |
-| 12 long camera paths, panels switch on and off | 10.99% | 16.70% | 10.99% |
-| 25 short camera paths | 9.27% | 14.46% | 9.25% |
+## The mouse listener (new)
 
-## New since v2.3.1
+Some games keep the raw mouse for themselves. The mod then learned of a movement only when
+the game read it, once per frame. v2.4.2 starts a small helper in such games:
+`rundll32.exe` with the mod's own file. You can see it in the Task Manager.
 
-- **The right turn rate by itself.** Without camera data, older versions used the number
-  from the ini. In The Sinking City Remastered that was about 6 times too low, so the
-  warp did almost nothing and broke text on the screen. Now the turn is measured from the
-  picture while you play. The menu shows it as "Live".
-- **Learned sensitivity no longer gets lost.** With camera data, v2.3.1 went back to the
-  ini after a short rest of the hand. Every new turn started with the wrong number.
-- **Less judder with camera data.** The moment at which the camera is read jumped back
-  and forth when a game skipped a marker.
-- **Menus stay still without camera data.** The OptiScaler menu in the Silent Hill 2
-  video was torn apart. The warp now notices that the picture does not follow the mouse
-  and pauses after 7 to 9 images.
-- **The interface is learned from the picture** when a game hands over none. See the
-  table below. Switch it off with `LearnInterface=0` under `[WeaponHUD]`.
-- **The log can be read while the game runs.**
+- It listens to the mouse only, never to the keyboard.
+- It stores nothing, sends nothing, and ends together with the game.
+- To switch it off, set `MouseListener=0` under `[Camera]` in `ReflexWarp.ini`. Everything
+  else keeps working.
+
+An antivirus program may ask about it, because a second process that listens to the mouse is
+unusual.
 
 ## Results
 
-All on one RTX 3070. Lower is better.
+All on one RTX 3070 at 1080p. Lower is better, except for images per second.
 
-### Frame Generation 4x, a game that shares no interface data
+### Silent Hill 2 with FSR Frame Generation, filmed in turns
 
-NVIDIA's real Frame Generation in a test game. Wrong pixels after the warp:
-
-| | v2.3.1 | v2.4.1 |
+| | v2.4.1 | v2.4.2 |
 | --- | --- | --- |
-| Crosshair | 9.1% | 1.3% |
-| Compass | 7.4% | 0.1% |
-| Health bar | 4.8% | 0.0% |
-| Text | 0.5% | 0.3% |
-| GPU time per image, 1080p | 0.60 ms | 0.62 ms |
+| Backward jumps per second | 20.3 | 0.0 |
+| Largest jump back | 80 px | none |
+| Unevenness from image to image | 43.4 px | 6.6 px |
+| The same with the warp off | 2.0 px | 2.6 px |
+| Images per second, warp on | 67 | 72 |
+| Images per second, warp off | 80 | 79 |
 
-Games that do share their interface data look the same as with v2.3.1. Smoothness and
-input delay are unchanged.
+The film of v2.4.2 is from the last build but one. `QA.md` explains the difference, and why the
+steps are less even with the warp on.
 
-### The Sinking City Remastered, recorded and replayed
+### AMD's Frame Generation in a test program
 
-| | Share of the figure torn in turns |
-| --- | --- |
-| Learned interface without the new safety rule | 7.4 to 7.9% |
-| Finished version | 0.03% |
+Every number is the median of three runs.
 
-In this game learning was a mistake: the dark coat of the character looked like
-interface. ReflexWarp notices that and uses the older detection instead.
+| | v2.4.1 | v2.4.2 |
+| --- | --- | --- |
+| Backward jumps per second, irregular hand | 28.2 | 2.0 |
+| The same with a slow game | 23.9 | 6.3 |
+| Picture behind your hand | 23 to 31 ms | 2 to 6 ms |
+| Distance from a camera that glides | 7.2 px | 1.1 px |
+| Strongest stretch at the edge in a turn | 1.73x | 1.42x |
 
-### Finding the turn rate, in test scenes
+### NVIDIA's Frame Generation in a test game
 
-| Test | Set | Real | Found |
-| --- | --- | --- | --- |
-| Far too low | 0.022 | 0.187 | 0.184 |
-| Third person at night | 0.022 | 0.150 | 0.150 |
-| Twice too high | 0.100 | 0.050 | 0.050 |
-| Already right | 0.060 | 0.060 | 0.060 |
+As smooth as before: the steps from image to image differ by 3.7% at 2x, 3.9% at 4x and 5.0% at 6x
+(v2.4.1: 3.5%, 3.9% and 4.9%). The warp needs 0.67 ms per image at 1080p and 4x instead of 0.61 ms.
 
-It took 25 to 27 images of turning. A real game is harder: in a recording of The Sinking
-City it took 46 images. After that the number was between 0.08 and 0.14, typically 0.12,
-instead of about 0.144.
-
-`Guide\Measured-Results.png` shows every measured version up to v2.4.1. `Guide` also has
-pictures of the HUD, the Silent Hill 2 menu and The Sinking City. The pictures from the real
-game were taken with v2.4.0.
+`Guide\Results-2.4.2.png` shows this version. `Guide\Measured-Results.png` shows every
+version up to v2.4.1.
 
 ## Known limits
 
+- **The outer part of the picture gives way on purpose.** In a turn it follows your hand less
+  than the middle. HUD parts there stay where they are.
+- **Very fast movement stays a little behind your hand**, because the turn is limited to protect
+  the edge of the picture. In the tests that was about 6 ms in violent swings with FSR Frame
+  Generation, and about 50 ms in a fast turn at 36 images per second. At 60 images per second a
+  fast turn had no delay.
+- **The warp costs some speed.** In Silent Hill 2 with FSR Frame Generation there were 72
+  images per second with the warp on and 79 with it off (v2.4.1: 67 and 80).
+- **Frame Generation can draw a faint vertical line near the edge in turns.** In Silent Hill 2
+  it is there with the warp off as well. The warp only moves it further in.
+- **FSR Frame Generation can still jump a little** in very fast, irregular movement: up to 6
+  times per second in the tests, against up to 28 times with v2.4.1. The generator then shows
+  some real images twice.
+- **Games that smooth the mouse keep their own delay.** The mod follows the camera of the
+  game. It cannot remove the smoothing that the game adds itself. In the very first second of
+  turning it does not know the camera yet and can be further off than v2.4.1.
 - **Third person games mostly keep the older interface detection.** In the recordings of
   Crimson Desert and The Sinking City the learning switches itself off. HUD parts can
   still move or break there. The hard rectangular block through the character in the
   Crimson Desert video is not proven fixed either.
 - **Over the shoulder cameras circle the character.** Near and far things then turn by
-  different amounts, and the measured rate follows what is in view. In The Sinking City it
-  was mostly a little too low and once fell to 0.06, less than half of the real number. The
-  warp is weaker in such moments.
-- **The first second of turning** in a game without camera data still uses the
-  number from the ini. A new sensitivity, for example while aiming, was noticed after
-  about 60 images of turning.
-- **Real games can need more GPU time.** In The Sinking City the counter on the screen showed
-  about 2.9 ms per image at 1080p, much more than in the test game.
+  different amounts, and the measured rate follows what is in view. The warp is weaker in
+  such moments.
+- **The first second of turning** in a game without camera data still uses the number from
+  the ini. A new sensitivity, for example while aiming, was noticed after about 60 images of
+  turning.
+- **A see-through panel that appears** can break for up to four real images. For about ten
+  more, slightly more of it is wrong than without learning (about 2.5% instead of 1.4% of the
+  HUD pixels).
 - **Dark see-through messages** such as the one of MFG Unlocker can show faint spots with
-  Frame Generation (8% of its area changed, 0% with v2.3.1). The text stays readable.
-- **A see-through panel that appears** can still break for the first few images. In the test
-  scene it took up to four real images until the older detection had taken over.
-- **While walking**, scenery can be slightly worse with learning: 1.22% wrong pixels
-  instead of 1.01% at 1x.
+  Frame Generation. The text stays readable.
 - **After closing a menu with Frame Generation**, it stays for the generated images until
   the next real one.
-- **Fast turns uncover the edge of the picture.** That strip is filled in from older
-  images and can look soft or streaky. This is not better than before.
 - **Sideways movement is not corrected** while Frame Generation is on, only turning.
-- **Not tested:** RTX 40 and 50, AMD and Intel cards. Crimson Desert and Silent Hill 2
-  were only checked with your recordings, not in the games. Vulkan is not supported.
+- **Not tested:** RTX 40 and 50, AMD and Intel cards, Intel's Frame Generation. Crimson
+  Desert was only checked with recordings. Vulkan is not supported.
 - **Do not use it in games with anti-cheat.**
 
 If something looks wrong, send `ReflexWarp.log`, the game name and your graphics card.
@@ -144,6 +149,9 @@ If something looks wrong, send `ReflexWarp.log`, the game name and your graphics
 3. **OptiScaler:** it also opens with `Insert`. Set `MenuHotkey=HOME` in
    `ReflexWarp.ini`. If it stays at 1x, close RivaTuner (RTSS).
 4. Use full screen or borderless full screen, and only one frame warp at a time.
+5. **Silent Hill 2:** if FSR Frame Generation stays off although the menu says On, add
+   `-slnoswapchainprovider -fsr3swapchain` to the start options in Steam. The game otherwise
+   reserves its output for NVIDIA's generator.
 
 ## Controls
 
@@ -166,6 +174,7 @@ If something looks wrong, send `ReflexWarp.log`, the game name and your graphics
 
 | Version | Main change |
 | --- | --- |
+| 2.4.2 | No more jumping in turns with FSR Frame Generation, calmer picture edge, games that smooth the mouse |
 | 2.4.1 | See-through panels that appear or come back are no longer torn |
 | 2.4.0 | Games without camera or interface data: turn rate, menus, learned interface |
 | 2.3.1 | Clean crosshair and interface edges with NVIDIA Frame Generation |
@@ -177,6 +186,7 @@ If something looks wrong, send `ReflexWarp.log`, the game name and your graphics
 
 ## Building from source
 
-Run `build_v241.bat` with the Visual Studio 2022 Build Tools installed. After editing
+Run `build_v242.bat` with the Visual Studio 2022 Build Tools installed. After editing
 `src\rw_shaders.h`, run `build\bake_shaders.bat` first. `QA.md` explains how it was
 tested.
+
